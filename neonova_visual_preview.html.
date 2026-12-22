@@ -1,0 +1,104 @@
+empty').style.display='none';
+  document.querySelector('#status').textContent=file.name.toUpperCase().slice(0,24);
+
+  controls.target.set(0,1,0);
+  camera.position.set(0,1.35,3.8);
+  controls.update();
+ }catch(err){
+  console.error(err);
+  document.querySelector('#status').textContent='ОШИБКА';
+  alert('Не удалось загрузить модель. Проверь формат VRM или GLB.');
+ }finally{
+  URL.revokeObjectURL(url);
+  e.target.value='';
+ }
+});
+
+const expressions=['neutral','happy','sad','angry','surprised'];
+const expressionNames=['Нейтральное','Радостное','Грустное','Сердитое','Удивлённое'];
+let emotion=0;
+
+function applyExpression(){
+ if(!vrm?.expressionManager)return;
+ expressions.forEach(x=>vrm.expressionManager.setValue(x,0));
+ vrm.expressionManager.setValue(expressions[+document.querySelector('#expression').value],emotion/100);
+}
+
+document.querySelector('#expression').oninput=e=>{
+ document.querySelector('#expressionText').textContent=expressionNames[+e.target.value];
+ applyExpression();
+};
+
+document.querySelector('#emotion').oninput=e=>{
+ emotion=+e.target.value;
+ document.querySelector('#emotionText').textContent=emotion+'%';
+ applyExpression();
+};
+
+document.querySelector('#rotation').oninput=e=>{
+ const v=+e.target.value;
+ document.querySelector('#rotationText').textContent=v+'°';
+ if(model)model.rotation.y=v*Math.PI/180;
+};
+
+document.querySelector('#scale').oninput=e=>{
+ const v=+e.target.value;
+ document.querySelector('#scaleText').textContent=v+'%';
+ if(model)model.scale.setScalar(v/100);
+};
+
+document.querySelector('#reset').onclick=()=>{
+ camera.position.set(0,1.35,3.8);
+ controls.target.set(0,1.05,0);
+ controls.update();
+ if(model)model.rotation.y=0;
+ document.querySelector('#rotation').value=0;
+ document.querySelector('#rotationText').textContent='0°';
+};
+
+document.querySelector('#replace').onclick=()=>{
+ document.querySelector('#file').click();
+};
+
+document.querySelectorAll('.tab').forEach(tab=>{
+ tab.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===tab));
+  document.querySelector('#face').hidden=tab.dataset.tab!=='face';
+  document.querySelector('#style').hidden=tab.dataset.tab!=='style';
+ };
+});
+
+document.querySelectorAll('.choice').forEach(button=>{
+ button.onclick=()=>{
+  button.parentElement.querySelectorAll('.choice').forEach(x=>x.classList.remove('active'));
+  button.classList.add('active');
+ };
+});
+
+document.querySelectorAll('.colors').forEach(group=>{
+ group.querySelectorAll('.color').forEach(button=>{
+  button.onclick=()=>{
+   group.querySelectorAll('.color').forEach(x=>x.classList.remove('active'));
+   button.classList.add('active');
+  };
+ });
+});
+
+document.querySelector('#save').onclick=()=>{
+ const preset={
+  project:'NEONOVA',
+  rotation:+document.querySelector('#rotation').value,
+  scale:+document.querySelector('#scale').value,
+  expression:expressions[+document.querySelector('#expression').value],
+  emotion
+ };
+ const blob=new Blob([JSON.stringify(preset,null,2)],{type:'application/json'});
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);
+ a.download='neonova-avatar-preset.json';
+ a.click();
+ URL.revokeObjectURL(a.href);
+};
+</script>
+</body>
+</html>
